@@ -7,7 +7,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { organization, user } from "./auth";
-import { client, clientContact, operator } from "./cadastros";
+import { client, clientContact, operator, portalUser } from "./cadastros";
 import { asset } from "./inventario";
 
 const timestamps = {
@@ -39,9 +39,12 @@ export const ticket = pgTable(
     operatorId: text("operator_id").references(() => operator.id, {
       onDelete: "set null",
     }),
-    createdByUserId: text("created_by_user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "restrict",
+    }),
+    portalUserId: text("portal_user_id").references(() => portalUser.id, {
+      onDelete: "set null",
+    }),
     title: text("title").notNull(),
     description: text("description"),
     category: text("category").notNull().default("incidente"),
@@ -57,6 +60,7 @@ export const ticket = pgTable(
     index("ticket_clientId_idx").on(table.clientId),
     index("ticket_assetId_idx").on(table.assetId),
     index("ticket_status_idx").on(table.status),
+    index("ticket_portalUserId_idx").on(table.portalUserId),
   ]
 );
 

@@ -61,6 +61,19 @@ export function canChangeStatus(from: TicketStatus, to: TicketStatus) {
   return nextTicketStatuses[from].includes(to);
 }
 
+export function portalTicketBadge(status: string, operatorName: string | null) {
+  if (status === "resolvido" || status === "fechado") {
+    return { label: "Fechado", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" };
+  }
+  if (status === "aguardando") {
+    return { label: "Aguardando cliente", className: "bg-violet-500/15 text-violet-700 dark:text-violet-300" };
+  }
+  if (operatorName) {
+    return { label: "Atribuído", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };
+  }
+  return { label: "Aberto", className: "bg-sky-500/15 text-sky-700 dark:text-sky-300" };
+}
+
 export function statusBadgeClass(status: string) {
   if (status === "aberto") return "bg-sky-500/15 text-sky-700 dark:text-sky-300";
   if (status === "em_andamento")

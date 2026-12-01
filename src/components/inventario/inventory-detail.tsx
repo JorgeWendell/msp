@@ -203,6 +203,8 @@ export function InventoryDetail({ id }: { id: string }) {
     );
   }
 
+  const withoutAgent = asset.kind === "camera" || asset.kind === "impressora";
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -225,7 +227,7 @@ export function InventoryDetail({ id }: { id: string }) {
           <Badge variant={asset.active ? "secondary" : "outline"}>
             {asset.active ? "Ativa" : "Inativa"}
           </Badge>
-          {asset.kind === "camera" ? null : (
+          {withoutAgent ? null : (
             <Badge
               variant="outline"
               className={agentStatusBadgeClass(asset.agentStatus)}
@@ -577,7 +579,7 @@ export function InventoryDetail({ id }: { id: string }) {
         </div>
       </form>
 
-      {asset.kind === "camera" ? null : (
+      {withoutAgent ? null : (
       <div className="overflow-hidden rounded-xl border">
         <div className="border-b bg-muted/50 px-4 py-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Agente
@@ -633,7 +635,7 @@ export function InventoryDetail({ id }: { id: string }) {
       </div>
       )}
 
-      {asset.kind === "camera" ? null : (
+      {withoutAgent ? null : (
       <AssetInventory
         assetId={asset.id}
         clientId={asset.clientId}

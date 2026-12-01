@@ -110,6 +110,10 @@ export function LoginForm() {
         >
           Criar conta
         </Link>
+        {" · "}
+        <Link href="/portal/login" className="font-medium text-primary hover:underline">
+          Portal do cliente
+        </Link>
       </p>
     </div>
   );

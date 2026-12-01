@@ -83,3 +83,41 @@ export const operator = pgTable(
   },
   (table) => [index("operator_organizationId_idx").on(table.organizationId)]
 );
+
+export const portalUser = pgTable(
+  "portal_user",
+  {
+    id: text("id").primaryKey(),
+    organizationId: orgId(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => client.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    username: text("username").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("portal_user_client_username_uidx").on(table.clientId, table.username),
+    index("portal_user_organizationId_idx").on(table.organizationId),
+    index("portal_user_clientId_idx").on(table.clientId),
+  ]
+);
+
+export const portalSession = pgTable(
+  "portal_session",
+  {
+    id: text("id").primaryKey(),
+    portalUserId: text("portal_user_id")
+      .notNull()
+      .references(() => portalUser.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("portal_session_token_uidx").on(table.tokenHash),
+    index("portal_session_userId_idx").on(table.portalUserId),
+  ]
+);

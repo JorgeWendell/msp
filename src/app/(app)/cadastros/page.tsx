@@ -14,7 +14,7 @@ export default function CadastrosPage() {
       <div>
         <h1 className="font-heading text-2xl tracking-tight">Cadastros</h1>
         <p className="text-sm text-muted-foreground">
-          Empresa da MSP, usuários do painel, clientes, contatos e operadores.
+          Empresa da MSP, usuários do painel, clientes, contatos, operadores e o portal do cliente.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

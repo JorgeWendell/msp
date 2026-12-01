@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -22,6 +22,7 @@ import {
   clientContact,
   kbArticle,
   operator,
+  portalUser,
   ticket,
   ticketComment,
   ticketEvent,
@@ -193,14 +194,15 @@ export const getTicket = ticketsAction
         contactName: clientContact.name,
         hostname: asset.hostname,
         operatorName: operator.name,
-        createdByName: user.name,
+        createdByName: sql<string>`coalesce(${user.name}, ${portalUser.name}, 'Portal')`,
       })
       .from(ticket)
       .innerJoin(client, eq(ticket.clientId, client.id))
       .leftJoin(clientContact, eq(ticket.contactId, clientContact.id))
       .leftJoin(asset, eq(ticket.assetId, asset.id))
       .leftJoin(operator, eq(ticket.operatorId, operator.id))
-      .innerJoin(user, eq(ticket.createdByUserId, user.id))
+      .leftJoin(user, eq(ticket.createdByUserId, user.id))
+      .leftJoin(portalUser, eq(ticket.portalUserId, portalUser.id))
       .where(
         and(eq(ticket.id, parsedInput.id), eq(ticket.organizationId, ctx.organizationId))
       )

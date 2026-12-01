@@ -1,6 +1,7 @@
 import {
   Building2,
   Headset,
+  Ticket,
   UserCog,
   UserRound,
   Users,
@@ -37,7 +38,7 @@ export type CadastroDef = {
   title: string;
   description: string;
   icon: LucideIcon;
-  kind: "empresa" | "usuarios" | "crud";
+  kind: "empresa" | "usuarios" | "crud" | "portal";
   global?: boolean;
   columns: { key: string; label: string }[];
   fields: CadastroField[];
@@ -172,6 +173,15 @@ export const cadastros: CadastroDef[] = [
       { name: "notes", label: "Observações", type: "textarea" },
       { name: "active", label: "Ativo", type: "boolean" },
     ],
+  },
+  {
+    slug: "portal",
+    title: "Portal do cliente",
+    description: "Usuários que entram com usuario@nome do cliente.",
+    icon: Ticket,
+    kind: "portal",
+    columns: [],
+    fields: [],
   },
 ];
 
