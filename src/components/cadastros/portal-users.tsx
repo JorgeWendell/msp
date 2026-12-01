@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { EllipsisVertical, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,8 +9,23 @@ import {
   deletePortalUser,
   listPortalClients,
   listPortalUsers,
+  updatePortalUserPassword,
 } from "@/actions/portal";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -36,6 +51,10 @@ export function PortalUsersCadastro() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [editing, setEditing] = useState<PortalRow | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [nextPassword, setNextPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
   const load = useCallback(async () => {
     const [users, options] = await Promise.all([listPortalUsers(), listPortalClients()]);
@@ -88,6 +107,30 @@ export function PortalUsersCadastro() {
     }
     toast.success("Usuário excluído.");
     await load();
+  }
+
+  function openEdit(row: PortalRow) {
+    setNextPassword("");
+    setEditing(row);
+    setEditOpen(true);
+  }
+
+  async function handlePassword(event: React.FormEvent) {
+    event.preventDefault();
+    if (!editing) return;
+    setSavingPassword(true);
+    const result = await updatePortalUserPassword({
+      id: editing.id,
+      password: nextPassword,
+    });
+    setSavingPassword(false);
+    if (result.serverError) {
+      toast.error(result.serverError);
+      return;
+    }
+    toast.success("Senha atualizada.");
+    setEditOpen(false);
+    setNextPassword("");
   }
 
   return (
@@ -193,14 +236,34 @@ export function PortalUsersCadastro() {
                   <td className="px-3 py-2.5">{row.login}</td>
                   <td className="px-3 py-2.5">{row.clientName}</td>
                   <td className="px-3 py-2.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-8 px-3 text-destructive"
-                      onClick={() => void handleDelete(row)}
-                    >
-                      Excluir
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            aria-label={`Ações de ${row.login}`}
+                          />
+                        }
+                      >
+                        <EllipsisVertical />
+                        Ações
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="min-w-40">
+                        <DropdownMenuItem onClick={() => openEdit(row)}>
+                          <Pencil />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => void handleDelete(row)}
+                        >
+                          <Trash2 />
+                          Excluir
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </td>
                 </tr>
               ))
@@ -208,6 +271,43 @@ export function PortalUsersCadastro() {
           </tbody>
         </table>
       </div>
+
+      <Dialog
+        open={editOpen}
+        onOpenChange={(open) => {
+          setEditOpen(open);
+          if (!open) setNextPassword("");
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Editar senha</DialogTitle>
+            <DialogDescription>
+              {editing ? `Nova senha para ${editing.login}.` : "Nova senha do usuário."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePassword} className="grid gap-4">
+            <Field>
+              <FieldLabel htmlFor="portal-edit-password">Senha</FieldLabel>
+              <PasswordInput
+                id="portal-edit-password"
+                className="h-9"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={nextPassword}
+                onChange={(event) => setNextPassword(event.target.value)}
+              />
+            </Field>
+            <DialogFooter>
+              <Button type="submit" disabled={savingPassword} className="h-9 px-4">
+                {savingPassword ? <Loader2 className="animate-spin" /> : null}
+                Salvar senha
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -160,6 +160,38 @@ export const deletePortalUser = cadastrosAction
     return { ok: true };
   });
 
+export const updatePortalUserPassword = cadastrosAction
+  .inputSchema(
+    z.object({
+      id: z.string().min(1),
+      password: z.string().min(6, "A senha precisa ter pelo menos 6 caracteres."),
+    })
+  )
+  .action(async ({ parsedInput, ctx }) => {
+    const scope = inventoryScopeClientId(ctx.access);
+    const [row] = await db
+      .select({ id: portalUser.id, clientId: portalUser.clientId })
+      .from(portalUser)
+      .where(
+        and(eq(portalUser.id, parsedInput.id), eq(portalUser.organizationId, ctx.organizationId))
+      )
+      .limit(1);
+    if (!row) throw new ActionError("Usuário não encontrado.");
+    if (scope && row.clientId !== scope) {
+      throw new ActionError("Você só pode editar usuários deste cliente.");
+    }
+
+    await db
+      .update(portalUser)
+      .set({
+        passwordHash: await hashPortalPassword(parsedInput.password),
+        updatedAt: new Date(),
+      })
+      .where(eq(portalUser.id, row.id));
+    await db.delete(portalSession).where(eq(portalSession.portalUserId, row.id));
+    return { ok: true };
+  });
+
 async function openPortalSession(portalUserId: string) {
   const { token, tokenHash } = createPortalToken();
   await db.insert(portalSession).values({
