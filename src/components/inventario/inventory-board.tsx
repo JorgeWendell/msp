@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Monitor, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, EllipsisVertical, ExternalLink, Loader2, Monitor, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -170,7 +170,7 @@ export function InventoryBoard({
   const isCameras = group.slug === "cameras";
   const showMachinesPanel =
     SHOW_MACHINES_PANEL_LIST && !isPrinters && !isNetwork && !isCameras;
-  const tableColumns = isPrinters ? 6 : isCameras ? 8 : 7;
+  const tableColumns = isPrinters || isNetwork ? 6 : isCameras ? 8 : 7;
   const groupKinds = assetKinds.filter((item) =>
     (group.kinds as readonly string[]).includes(item.value)
   );
@@ -336,6 +336,16 @@ export function InventoryBoard({
 
   function handleConnect(row: { id: string }) {
     window.open(`/inventario/${row.id}/remoto`, "_blank", "noopener,noreferrer");
+  }
+
+  function handleAccess(row: AssetRow) {
+    const target = row.mac?.trim();
+    if (!target) {
+      toast.error("Este equipamento não tem DDNS.");
+      return;
+    }
+    const url = /^https?:\/\//i.test(target) ? target : `https://${target}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   async function handleDelete(row: { id: string; hostname: string }) {
@@ -514,7 +524,7 @@ export function InventoryBoard({
                   <th className="px-3 py-2.5 font-medium">Porta web</th>
                   <th className="px-3 py-2.5 font-medium">Grupo</th>
                 </>
-              ) : (
+              ) : isNetwork ? null : (
                 <SortHeader
                   label="Agente"
                   column="agentStatus"
@@ -591,7 +601,7 @@ export function InventoryBoard({
                       <td className="px-3 py-2.5">{row.mac || "—"}</td>
                       <td className="px-3 py-2.5">{row.location || "—"}</td>
                     </>
-                  ) : (
+                  ) : isNetwork ? null : (
                     <td className="px-3 py-2.5">
                       <Badge
                         variant="outline"
@@ -625,7 +635,12 @@ export function InventoryBoard({
                           <Pencil />
                           Editar
                         </DropdownMenuItem>
-                        {isCameras || isPrinters ? null : (
+                        {isNetwork ? (
+                          <DropdownMenuItem onClick={() => handleAccess(row)}>
+                            <ExternalLink />
+                            Acessar
+                          </DropdownMenuItem>
+                        ) : isCameras || isPrinters ? null : (
                           <DropdownMenuItem onClick={() => void handleConnect(row)}>
                             <Monitor />
                             Conectar

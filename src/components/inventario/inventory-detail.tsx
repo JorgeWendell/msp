@@ -203,7 +203,8 @@ export function InventoryDetail({ id }: { id: string }) {
     );
   }
 
-  const withoutAgent = asset.kind === "camera" || asset.kind === "impressora";
+  const withoutAgent =
+    asset.kind === "camera" || asset.kind === "impressora" || asset.kind === "rede";
 
   return (
     <div className="space-y-4">
