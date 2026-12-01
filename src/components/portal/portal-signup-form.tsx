@@ -9,7 +9,12 @@ import { toast } from "sonner";
 import { portalSignup } from "@/actions/portal";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 
@@ -42,9 +47,11 @@ export function PortalSignupForm() {
         <BrandLogo />
       </div>
       <div className="space-y-2">
-        <h1 className="font-heading text-2xl tracking-tight">Criar acesso do portal</h1>
+        <h1 className="font-heading text-2xl tracking-tight">
+          Criar acesso do portal
+        </h1>
         <p className="text-sm text-muted-foreground">
-          O usuário é o seu nome seguido do cliente, como teste@UNYDUY.
+          O usuário é o seu nome seguido do cliente.
         </p>
       </div>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
@@ -64,7 +71,7 @@ export function PortalSignupForm() {
             <Input
               id="portal-signup-login"
               autoComplete="username"
-              placeholder="teste@UNYDUY"
+              placeholder="Nome@Empresa"
               value={login}
               onChange={(event) => setLogin(event.target.value)}
               required
@@ -83,14 +90,21 @@ export function PortalSignupForm() {
           </Field>
         </FieldGroup>
         {error ? <FieldError>{error}</FieldError> : null}
-        <Button type="submit" disabled={pending} className="h-11 w-full text-sm">
+        <Button
+          type="submit"
+          disabled={pending}
+          className="h-11 w-full text-sm"
+        >
           {pending ? <Loader2 className="animate-spin" /> : null}
           Criar conta
         </Button>
       </form>
       <p className="text-sm text-muted-foreground">
         Já tem acesso?{" "}
-        <Link href="/portal/login" className="font-medium text-primary hover:underline">
+        <Link
+          href="/portal/login"
+          className="font-medium text-primary hover:underline"
+        >
           Entrar
         </Link>
       </p>
