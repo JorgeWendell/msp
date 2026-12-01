@@ -9,17 +9,9 @@ import {
   deletePortalUser,
   listPortalClients,
   listPortalUsers,
-  updatePortalUserPassword,
+  updatePortalUser,
 } from "@/actions/portal";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,6 +29,7 @@ type PortalRow = {
   id: string;
   name: string;
   username: string;
+  clientId: string;
   clientName: string;
   login: string;
   active: boolean;
@@ -52,9 +45,6 @@ export function PortalUsersCadastro() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [editing, setEditing] = useState<PortalRow | null>(null);
-  const [editOpen, setEditOpen] = useState(false);
-  const [nextPassword, setNextPassword] = useState("");
-  const [savingPassword, setSavingPassword] = useState(false);
 
   const load = useCallback(async () => {
     const [users, options] = await Promise.all([listPortalUsers(), listPortalClients()]);
@@ -82,19 +72,38 @@ export function PortalUsersCadastro() {
   const clientName = clients.find((item) => item.id === clientId)?.name ?? "";
   const loginPreview = portalLoginLabel(portalUsername(username) || "usuario", clientName || "cliente");
 
-  async function handleCreate(event: React.FormEvent) {
+  function clearForm() {
+    setEditing(null);
+    setClientId("");
+    setName("");
+    setUsername("");
+    setPassword("");
+  }
+
+  function openEdit(row: PortalRow) {
+    setEditing(row);
+    setClientId(row.clientId);
+    setName(row.name);
+    setUsername(row.username);
+    setPassword("");
+    document.getElementById("portal-user-form")?.scrollIntoView({ block: "start" });
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
-    const result = await createPortalUser({ clientId, name, username, password });
+    const result = editing
+      ? await updatePortalUser({ id: editing.id, clientId, name, username, password })
+      : await createPortalUser({ clientId, name, username, password });
     setSaving(false);
     if (result.serverError) {
       toast.error(result.serverError);
       return;
     }
-    toast.success(`Usuário criado. Login: ${result.data?.login}`);
-    setName("");
-    setUsername("");
-    setPassword("");
+    toast.success(
+      editing ? `Usuário atualizado. Login: ${result.data?.login}` : `Usuário criado. Login: ${result.data?.login}`
+    );
+    clearForm();
     await load();
   }
 
@@ -105,32 +114,9 @@ export function PortalUsersCadastro() {
       toast.error(result.serverError);
       return;
     }
+    if (editing?.id === row.id) clearForm();
     toast.success("Usuário excluído.");
     await load();
-  }
-
-  function openEdit(row: PortalRow) {
-    setNextPassword("");
-    setEditing(row);
-    setEditOpen(true);
-  }
-
-  async function handlePassword(event: React.FormEvent) {
-    event.preventDefault();
-    if (!editing) return;
-    setSavingPassword(true);
-    const result = await updatePortalUserPassword({
-      id: editing.id,
-      password: nextPassword,
-    });
-    setSavingPassword(false);
-    if (result.serverError) {
-      toast.error(result.serverError);
-      return;
-    }
-    toast.success("Senha atualizada.");
-    setEditOpen(false);
-    setNextPassword("");
   }
 
   return (
@@ -142,7 +128,7 @@ export function PortalUsersCadastro() {
         </p>
       </div>
 
-      <form onSubmit={handleCreate} className="rounded-xl border p-4">
+      <form id="portal-user-form" onSubmit={handleSubmit} className="rounded-xl border p-4">
         <FieldGroup className="grid gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="portal-client">Cliente</FieldLabel>
@@ -188,8 +174,10 @@ export function PortalUsersCadastro() {
             <PasswordInput
               id="portal-password"
               className="h-9"
-              required
+              required={!editing}
+              minLength={!editing || password ? 6 : undefined}
               autoComplete="new-password"
+              placeholder={editing ? "Nova senha, se quiser trocar" : undefined}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
@@ -199,10 +187,17 @@ export function PortalUsersCadastro() {
           <p className="text-sm text-muted-foreground">
             Login: <span className="font-medium text-foreground">{loginPreview}</span>
           </p>
-          <Button type="submit" disabled={saving} className="h-9 px-4">
-            {saving ? <Loader2 className="animate-spin" /> : null}
-            Criar usuário
-          </Button>
+          <div className="flex gap-2">
+            {editing ? (
+              <Button type="button" variant="outline" className="h-9 px-4" onClick={clearForm}>
+                Cancelar
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={saving} className="h-9 px-4">
+              {saving ? <Loader2 className="animate-spin" /> : null}
+              {editing ? "Salvar" : "Criar usuário"}
+            </Button>
+          </div>
         </div>
       </form>
 
@@ -271,43 +266,6 @@ export function PortalUsersCadastro() {
           </tbody>
         </table>
       </div>
-
-      <Dialog
-        open={editOpen}
-        onOpenChange={(open) => {
-          setEditOpen(open);
-          if (!open) setNextPassword("");
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Editar senha</DialogTitle>
-            <DialogDescription>
-              {editing ? `Nova senha para ${editing.login}.` : "Nova senha do usuário."}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handlePassword} className="grid gap-4">
-            <Field>
-              <FieldLabel htmlFor="portal-edit-password">Senha</FieldLabel>
-              <PasswordInput
-                id="portal-edit-password"
-                className="h-9"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                value={nextPassword}
-                onChange={(event) => setNextPassword(event.target.value)}
-              />
-            </Field>
-            <DialogFooter>
-              <Button type="submit" disabled={savingPassword} className="h-9 px-4">
-                {savingPassword ? <Loader2 className="animate-spin" /> : null}
-                Salvar senha
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

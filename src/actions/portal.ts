@@ -160,36 +160,102 @@ export const deletePortalUser = cadastrosAction
     return { ok: true };
   });
 
-export const updatePortalUserPassword = cadastrosAction
+export const updatePortalUser = cadastrosAction
   .inputSchema(
     z.object({
       id: z.string().min(1),
-      password: z.string().min(6, "A senha precisa ter pelo menos 6 caracteres."),
+      clientId: z.string().min(1, "Selecione o cliente."),
+      name: z.string().trim().min(1, "Informe o nome."),
+      username: z.string().trim().min(1, "Informe o usuário."),
+      password: z.string().optional(),
     })
   )
   .action(async ({ parsedInput, ctx }) => {
     const scope = inventoryScopeClientId(ctx.access);
     const [row] = await db
-      .select({ id: portalUser.id, clientId: portalUser.clientId })
+      .select({
+        id: portalUser.id,
+        clientId: portalUser.clientId,
+        username: portalUser.username,
+      })
       .from(portalUser)
       .where(
         and(eq(portalUser.id, parsedInput.id), eq(portalUser.organizationId, ctx.organizationId))
       )
       .limit(1);
     if (!row) throw new ActionError("Usuário não encontrado.");
-    if (scope && row.clientId !== scope) {
+    if (scope && (row.clientId !== scope || parsedInput.clientId !== scope)) {
       throw new ActionError("Você só pode editar usuários deste cliente.");
     }
+
+    const username = portalUsername(parsedInput.username);
+    if (!isPortalUsername(username)) {
+      throw new ActionError(
+        "O usuário usa letras e números, sem espaço e sem @. Ex.: maria"
+      );
+    }
+
+    const nextPassword = parsedInput.password?.trim() ?? "";
+    if (nextPassword && nextPassword.length < 6) {
+      throw new ActionError("A senha precisa ter pelo menos 6 caracteres.");
+    }
+
+    const [clientRow] = await db
+      .select({ id: client.id, name: client.name })
+      .from(client)
+      .where(
+        and(
+          eq(client.id, parsedInput.clientId),
+          eq(client.organizationId, ctx.organizationId),
+          eq(client.active, true)
+        )
+      )
+      .limit(1);
+    if (!clientRow) throw new ActionError("Cliente não encontrado.");
+
+    const sameName = await db
+      .select({ id: client.id, name: client.name })
+      .from(client)
+      .where(eq(client.active, true));
+    const twins = sameName.filter(
+      (item) => portalKey(item.name) === portalKey(clientRow.name) && item.id !== clientRow.id
+    );
+    if (twins.length > 0) {
+      throw new ActionError(
+        "Já existe outro cliente com esse nome. Ajuste o nome antes de salvar o login."
+      );
+    }
+
+    const [existing] = await db
+      .select({ id: portalUser.id })
+      .from(portalUser)
+      .where(and(eq(portalUser.clientId, clientRow.id), eq(portalUser.username, username)))
+      .limit(1);
+    if (existing && existing.id !== row.id) {
+      throw new ActionError("Esse usuário já existe neste cliente.");
+    }
+
+    const identityChanged =
+      row.clientId !== clientRow.id || row.username !== username || nextPassword.length > 0;
 
     await db
       .update(portalUser)
       .set({
-        passwordHash: await hashPortalPassword(parsedInput.password),
+        clientId: clientRow.id,
+        name: parsedInput.name,
+        username,
+        ...(nextPassword
+          ? { passwordHash: await hashPortalPassword(nextPassword) }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(portalUser.id, row.id));
-    await db.delete(portalSession).where(eq(portalSession.portalUserId, row.id));
-    return { ok: true };
+
+    if (identityChanged) {
+      await db.delete(portalSession).where(eq(portalSession.portalUserId, row.id));
+    }
+
+    return { login: portalLoginLabel(username, clientRow.name) };
   });
 
 async function openPortalSession(portalUserId: string) {
