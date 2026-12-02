@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Loader2, Monitor, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Eye, Loader2, Monitor, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { AntivirusIcon, OsIcon } from "@/components/inventario/os-antivirus-icons";
@@ -26,12 +26,64 @@ export type MachineListRow = {
   antivirus?: string | null;
 };
 
+export type MachineSortKey =
+  | "clientName"
+  | "hostname"
+  | "os"
+  | "loggedUser"
+  | "active"
+  | "agentStatus"
+  | "lastSeenAt"
+  | "antivirus";
+
+function SortableHeader({
+  label,
+  column,
+  sortKey,
+  sortDir,
+  onSort,
+}: {
+  label: string;
+  column: MachineSortKey;
+  sortKey: string | null;
+  sortDir: "asc" | "desc";
+  onSort: (column: MachineSortKey) => void;
+}) {
+  const active = sortKey === column;
+  return (
+    <th
+      className="px-3 py-2.5 font-medium"
+      aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button
+        type="button"
+        className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground"
+        onClick={() => onSort(column)}
+      >
+        {label}
+        {active ? (
+          sortDir === "asc" ? (
+            <ArrowUp className="size-3.5" />
+          ) : (
+            <ArrowDown className="size-3.5" />
+          )
+        ) : (
+          <ArrowUpDown className="size-3.5 opacity-40" />
+        )}
+      </button>
+    </th>
+  );
+}
+
 export function MachinesPanelTable({
   rows,
   loading,
   empty,
   located,
   deletingId,
+  sortKey,
+  sortDir,
+  onSort,
   onOpen,
   onConnect,
   onDelete,
@@ -41,6 +93,9 @@ export function MachinesPanelTable({
   empty: string;
   located: (id: string) => boolean;
   deletingId: string | null;
+  sortKey: string | null;
+  sortDir: "asc" | "desc";
+  onSort: (column: MachineSortKey) => void;
   onOpen: (row: MachineListRow) => void;
   onConnect: (row: MachineListRow) => void;
   onDelete: (row: MachineListRow) => void;
@@ -50,15 +105,63 @@ export function MachinesPanelTable({
       <table className="w-full min-w-[1080px] text-sm">
         <thead className="bg-muted/50 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
           <tr>
-            <th className="px-3 py-2.5 font-medium">Cliente</th>
+            <SortableHeader
+              label="Cliente"
+              column="clientName"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
             <th className="px-3 py-2.5 font-medium">SO</th>
-            <th className="px-3 py-2.5 font-medium">Host</th>
-            <th className="px-3 py-2.5 font-medium">Sistema</th>
-            <th className="px-3 py-2.5 font-medium">Usuário</th>
-            <th className="px-3 py-2.5 font-medium">Status op.</th>
-            <th className="px-3 py-2.5 font-medium">Status TI</th>
-            <th className="px-3 py-2.5 font-medium">Último contato</th>
-            <th className="px-3 py-2.5 font-medium">Antivírus</th>
+            <SortableHeader
+              label="Host"
+              column="hostname"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortableHeader
+              label="Sistema"
+              column="os"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortableHeader
+              label="Usuário"
+              column="loggedUser"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortableHeader
+              label="Status op."
+              column="active"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortableHeader
+              label="Status TI"
+              column="agentStatus"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortableHeader
+              label="Último contato"
+              column="lastSeenAt"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortableHeader
+              label="Antivírus"
+              column="antivirus"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
             <th className="px-3 py-2.5 font-medium">Ações</th>
           </tr>
         </thead>

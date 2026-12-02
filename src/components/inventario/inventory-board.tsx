@@ -7,7 +7,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { deleteAsset, listAssets, listInventoryClients, saveAsset } from "@/actions/inventario";
-import { MachinesPanelTable } from "@/components/inventario/machines-panel-table";
+import {
+  MachinesPanelTable,
+  type MachineSortKey,
+} from "@/components/inventario/machines-panel-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -107,19 +110,34 @@ function locateScore(row: AssetRow, query: string) {
 }
 
 type SortKey =
-  | "hostname"
-  | "clientName"
+  | MachineSortKey
   | "kind"
-  | "os"
   | "ip"
-  | "agentStatus"
   | "serial"
   | "location";
 
-function sortValue(row: AssetRow, key: SortKey) {
-  if (key === "kind") return assetLabel(assetKinds, row.kind);
-  if (key === "agentStatus") return assetLabel(agentStatuses, row.agentStatus);
-  return row[key] ?? "";
+function sortValue(row: AssetRow, key: SortKey): string | number {
+  switch (key) {
+    case "kind":
+      return assetLabel(assetKinds, row.kind);
+    case "agentStatus":
+      return assetLabel(agentStatuses, row.agentStatus);
+    case "active":
+      return row.active ? "Ativo" : "Inativo";
+    case "lastSeenAt": {
+      if (!row.lastSeenAt) return 0;
+      const date =
+        row.lastSeenAt instanceof Date ? row.lastSeenAt : new Date(row.lastSeenAt);
+      const time = date.getTime();
+      return Number.isNaN(time) ? 0 : time;
+    }
+    case "loggedUser":
+      return row.loggedUser ?? "";
+    case "antivirus":
+      return row.antivirus ?? "";
+    default:
+      return row[key] ?? "";
+  }
 }
 
 function SortHeader({
@@ -205,12 +223,15 @@ export function InventoryBoard({
         if (located) return located;
       }
       if (!sortKey) return 0;
-      const left = String(sortValue(a, sortKey)).toLowerCase();
-      const right = String(sortValue(b, sortKey)).toLowerCase();
-      const cmp = left.localeCompare(right, "pt-BR", {
-        numeric: true,
-        sensitivity: "base",
-      });
+      const left = sortValue(a, sortKey);
+      const right = sortValue(b, sortKey);
+      const cmp =
+        typeof left === "number" && typeof right === "number"
+          ? left - right
+          : String(left).localeCompare(String(right), "pt-BR", {
+              numeric: true,
+              sensitivity: "base",
+            });
       return sortDir === "asc" ? cmp : -cmp;
     });
   }, [rows, locateQuery, sortKey, sortDir, initialAgentStatus]);
@@ -437,6 +458,9 @@ export function InventoryBoard({
             return row ? locateScore(row, locateQuery) > 0 : false;
           }}
           deletingId={deletingId}
+          sortKey={sortKey}
+          sortDir={sortDir}
+          onSort={handleSort}
           onOpen={(row) => router.push(`/inventario/${row.id}`)}
           onConnect={(row) => handleConnect(row)}
           onDelete={(row) => void handleDelete(row)}
