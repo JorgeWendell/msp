@@ -78,33 +78,20 @@ export const listMonitorHosts = monitoramentoAction.action(async ({ ctx }) => {
           item.tags["adelmsp.asset_id"] === row.id
       );
 
-    if (zhost) {
-      used.add(zhost.hostid);
-      if (zhost.hostid !== row.zabbixHostId) {
-        try {
-          await db
-            .update(asset)
-            .set({ zabbixHostId: zhost.hostid, updatedAt: new Date() })
-            .where(eq(asset.id, row.id));
-        } catch (error) {
-          console.error(error);
-        }
-      }
-      hosts.push(zabbixHostToMonitor(zhost, row.clientName, row.id));
-      continue;
-    }
+    if (!zhost) continue;
 
-    hosts.push({
-      id: row.id,
-      name: row.hostname,
-      ip: row.ip ?? "",
-      client: row.clientName,
-      group: row.kind === "rede" ? "Rede" : "Servidores",
-      status: "offline",
-      metrics: null,
-      problems: [],
-      updatedAt: new Date().toISOString(),
-    });
+    used.add(zhost.hostid);
+    if (zhost.hostid !== row.zabbixHostId) {
+      try {
+        await db
+          .update(asset)
+          .set({ zabbixHostId: zhost.hostid, updatedAt: new Date() })
+          .where(eq(asset.id, row.id));
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    hosts.push(zabbixHostToMonitor(zhost, row.clientName, row.id));
   }
 
   if (!scope) {
